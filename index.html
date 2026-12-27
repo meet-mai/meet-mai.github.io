@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAI voice assistant</title>
+<meta name="description" content="MAI is a voice assistant that speaks Persian and English and lives in an old phone. دستیار صوتی فارسی و انگلیسی در یک گوشی قدیمی.">
+<meta name="theme-color" content="#6a35dc">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MAI | My voice assistant">
+<meta property="og:description" content="Speaks Persian and English, and lives in an old phone.">
+<link rel="icon" href="logo.png">
+<script>
+// #fa and #en open a language directly. Otherwise the visitor's last choice, then their phone decides.
+function pickLanguage() {
+  let kept = null;
+  try { kept = localStorage.getItem('lang'); } catch { /* Not allowed here. */ }
+  const asked = location.hash.slice(1), zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const persian = (navigator.languages || []).some((l) => /^fa/i.test(l)) || /Tehran|Kabul/.test(zone);
+  const lang = [asked, kept].find((l) => l === 'fa' || l === 'en') || (persian ? 'fa' : 'en');
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  return lang;
+}
+pickLanguage();
+</script>
+<link rel="preload" href="vazir.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face { font-family: Vazir; src: url(vazir.ttf); font-display: swap; }
+:root { color-scheme: dark; --violet: #6a35dc; --deep: #4c1fb0; --night: #0b0814; --lilac: #ece4ff; --ink: #1b0f3a; --soft: #c9adff; }
+*, ::before, ::after { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--night); color: #f5f3ff; font: 400 17px/1.8 Vazir, Tahoma, sans-serif; overflow-x: clip; }
+:root[lang=en] body { font-family: Inter, system-ui, -apple-system, Roboto, Vazir, sans-serif; line-height: 1.65; }
+:root[lang=en] :is(h1, h2) { line-height: 1.12; letter-spacing: -.02em; }
+:root[lang=en] body [lang=fa], :root[lang=fa] body [lang=en] { display: none !important; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+h1, h2 { font-weight: 800; line-height: 1.3; text-wrap: balance; }
+h1 { font-size: clamp(31px, 5.2vw, 52px); }
+h2 { font-size: clamp(27px, 3.8vw, 40px); }
+button { font: inherit; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.band { padding: clamp(52px, 8vw, 104px) max(5vw, 18px); position: relative; }
+.wrap { max-width: 1160px; margin: auto; position: relative; }
+
+#top { background: var(--violet); overflow: hidden; padding-top: 20px; padding-bottom: clamp(32px, 5vw, 64px); }
+#top > svg { position: absolute; fill: var(--deep); width: min(78vw, 760px); left: 0; top: 0; }
+#top > svg + svg { left: auto; top: auto; right: 0; bottom: 0; transform: rotate(180deg); width: min(60vw, 560px); }
+.brand { display: flex; align-items: center; gap: 12px; direction: ltr; font-weight: 800; font-size: 20px; }
+.brand img { width: 56px; height: 38px; object-fit: contain; }
+.bar { display: flex; justify-content: space-between; align-items: center; direction: ltr; }
+.bar a { min-height: 44px; display: flex; align-items: center; padding: 0 18px; border-radius: 22px; background: var(--ink); color: #fff; text-decoration: none; font-size: 16px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-areas: "say stage" "ask stage"; column-gap: 48px; align-items: end; }
+.say { grid-area: say; }
+.say p { margin-top: 14px; max-width: 34em; color: #efe7ff; font-size: 18px; }
+.ask { grid-area: ask; align-self: start; padding-top: 26px; }
+.ask p { font-size: 15px; color: #e3d6ff; margin-bottom: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chips button { min-height: 48px; padding: 6px 18px; border: 0; border-radius: 24px; background: var(--ink); color: #fff; font-size: 16px; cursor: pointer; }
+.chips button:hover { background: #2b1960; }
+.chips button[aria-pressed=true] { background: #fff; color: var(--ink); }
+#stage { grid-area: stage; position: relative; height: clamp(500px, 62vh, 620px); touch-action: pan-y; }
+#stage canvas { position: absolute; inset: 0; cursor: grab; }
+#talk { position: absolute; inset: 14px 0 auto; display: grid; gap: 8px; pointer-events: none; z-index: 1; max-width: 460px; margin: auto; }
+#talk p { padding: 8px 18px; border-radius: 22px; width: fit-content; max-width: 88%; line-height: 1.7; }
+#you { background: var(--ink); color: #e8deff; font-size: 16px; }
+#mai { background: #fff; color: var(--ink); font-weight: 500; justify-self: end; min-height: 46px; }
+#stage small { position: absolute; bottom: 0; inset-inline: 0; text-align: center; color: #e3d6ff; font-size: 14px; pointer-events: none; }
+
+#does li { list-style: none; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 6px 40px; padding: 20px 0; align-items: center; border-top: 1px solid #2c2147; }
+#does ul { margin-top: 32px; }
+#does li b { font-size: clamp(20px, 2.6vw, 28px); line-height: 1.5; font-weight: 700; color: var(--soft); }
+#does li span { color: #d8d1ea; }
+
+#night { background: #15102a; }
+.pair { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; }
+.pair p { margin-top: 14px; color: #d8d1ea; }
+.phone { background: #04030a; border: 9px solid #2b2440; border-radius: 36px; aspect-ratio: 19 / 10; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; overflow: hidden; position: relative; padding: 0 5%; }
+.phone canvas { width: 100%; aspect-ratio: 1.2; }
+.clock { text-align: center; padding-bottom: 14%; }
+.clock b { display: block; font-size: clamp(38px, 7vw, 78px); line-height: 1.15; font-weight: 500; }
+.clock span { font-size: clamp(13px, 1.6vw, 17px); color: #b7accf; }
+.bars { position: absolute; inset: auto 0 9%; height: 13%; display: flex; justify-content: center; align-items: center; gap: 1.1%; direction: ltr; }
+.bars i { width: 1.2%; height: 100%; border-radius: 9px; background: var(--soft); transform: scaleY(.3); animation: beat 1s ease-in-out infinite alternate; }
+@keyframes beat { from { transform: scaleY(.12); } to { transform: scaleY(1); } }
+
+#how { background: var(--lilac); color: var(--ink); }
+#how ol { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 40px; }
+#how li { padding-inline-end: 24px; position: relative; padding-top: 44px; }
+#how li::before { content: ""; position: absolute; top: 13px; inset-inline: 0; height: 4px; background: var(--violet); }
+#how li:last-child::before { inset-inline-end: calc(100% - 28px); }
+#how li::after { content: ""; position: absolute; top: 0; inset-inline-start: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--violet); border: 7px solid var(--lilac); box-shadow: 0 0 0 4px var(--violet); }
+#how li.net::after { background: #fff; }
+#how h3 { font-size: 21px; line-height: 1.5; }
+#how small { display: block; font-size: 14px; font-weight: 700; color: var(--deep); margin-top: 8px; }
+.promise { margin-top: 48px; background: var(--ink); color: #fff; border-radius: 28px; padding: clamp(24px, 4vw, 44px); }
+.promise p { font-size: clamp(19px, 2.4vw, 25px); font-weight: 700; line-height: 1.7; }
+.promise p + p { font-size: 17px; font-weight: 400; color: #d9ccff; margin-top: 10px; line-height: 1.8; }
+
+footer { background: var(--violet); }
+footer p { margin-top: 12px; max-width: 40em; color: #efe7ff; }
+
+@media (max-width: 760px) {
+  .hero { display: flex; flex-direction: column; align-items: stretch; margin-top: 10px; }
+  .say p { font-size: 17px; margin-top: 8px; }
+  #stage { height: 400px; order: 2; margin-top: 10px; }
+  .ask { order: 3; padding-top: 18px; }
+  #does li { grid-template-columns: minmax(0, 1fr); padding: 16px 0; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .phone { border-width: 7px; border-radius: 28px; }
+  #how ol { grid-template-columns: minmax(0, 1fr); }
+  #how li { padding: 0 0 28px; padding-inline-start: 48px; }
+  #how li::before, #how li:last-child::before { inset-block: 0; inset-inline: 13px auto; width: 4px; height: auto; }
+  #how li:last-child::before { display: none; }
+  #how li:last-child { padding-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .bars i { animation: none; } .bars i:nth-child(3n) { transform: scaleY(.8); } .bars i:nth-child(4n) { transform: scaleY(.5); } }
+</style>
+</head>
+<body>
+<header class="band" id="top">
+  <svg viewBox="0 0 400 230" aria-hidden="true"><path d="M0 0H208C144 20 136 68 80 92 40 108 20 104 0 120Z"/></svg>
+  <svg viewBox="0 0 400 230" aria-hidden="true"><path d="M0 0H208C144 20 136 68 80 92 40 108 20 104 0 120Z"/></svg>
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand"><img src="logo.png" alt="" width="56" height="38">MAI</div>
+      <!-- Each link shows in the other language. -->
+      <div lang="fa"><a href="#en" hreflang="en">English</a></div>
+      <div lang="en"><a href="#fa" hreflang="fa">فارسی</a></div>
+    </div>
+    <div class="hero">
+      <div class="say">
+        <h1 lang="fa">MAI دستیار صوتی من است و در یک گوشی قدیمی زندگی می‌کند</h1>
+        <h1 lang="en">MAI is my voice assistant, and it lives in an old phone</h1>
+        <p lang="fa">صدایش می‌کنی، فارسی یا انگلیسی جواب می‌دهد و کارهای روزمره را انجام می‌دهد.</p>
+        <p lang="en">Call its name and it answers in Persian or English, then gets everyday things done.</p>
+      </div>
+      <div class="ask">
+        <p lang="fa">یک نمونه را بزن تا ببینی چطور حرف می‌زند:</p>
+        <p lang="en">Tap an example to see how it talks:</p>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div id="stage">
+        <div id="talk" aria-live="polite"><p id="you" dir="auto"></p><p id="mai" dir="auto"></p></div>
+        <canvas id="pet" width="1" height="1" role="img" aria-label="MAI robot"></canvas>
+        <small lang="fa">ربات را بگیر و پرت کن. گفتگوها نمونه‌اند.</small>
+        <small lang="en">Grab and throw the robot. Sample chats.</small>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="does">
+  <div class="wrap">
+    <h2 lang="fa">این‌ها را بگو، خودش انجام می‌دهد</h2>
+    <ul lang="fa">
+      <li><b>«فردا ساعت ۷ بیدارم کن»</b><span>زنگ، تایمر و یادآوری می‌گذارد و سر وقت از بلندگو صدایت می‌زند.</span></li>
+      <li><b>«یک آهنگ شاد بذار»</b><span>آهنگ را پیدا و پخش می‌کند. مکث، بعدی و بلندی صدا هم با حرف زدن است.</span></li>
+      <li><b>«امروز چه برنامه‌ای دارم؟»</b><span>تقویم را می‌خواند و قرار تازه هم اضافه می‌کند.</span></li>
+      <li><b>«شیر را به لیست خرید اضافه کن»</b><span>لیست‌ها و چیزهایی را که از او خواسته‌ای یادش بماند، نگه می‌دارد.</span></li>
+      <li><b>«بازی دیشب چند چند شد؟»</b><span>در اینترنت می‌گردد و جواب کوتاه را بلند می‌گوید.</span></li>
+      <li><b>«هر روز ساعت ۸ گزارش صبح بده»</b><span>هوا، تقویم و یادآوری‌های روز را یکجا تعریف می‌کند.</span></li>
+    </ul>
+    <h2 lang="en">Say it, and it’s done</h2>
+    <ul lang="en">
+      <li><b>“Wake me up at 7 tomorrow”</b><span>Sets alarms, timers and reminders, and calls you through the speaker on time.</span></li>
+      <li><b>“Play something cheerful”</b><span>Finds a song and plays it. Pause, next and volume work by voice too.</span></li>
+      <li><b>“What’s on today?”</b><span>Reads your calendar and adds new appointments.</span></li>
+      <li><b>“Add milk to the shopping list”</b><span>Keeps your lists and the things you asked it to remember.</span></li>
+      <li><b>“What was last night’s score?”</b><span>Searches the web and tells you the short answer out loud.</span></li>
+      <li><b>“Give me a morning report at 8 every day”</b><span>Weather, calendar and the day’s reminders in one go.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="night">
+  <div class="wrap pair">
+    <div class="phone" role="img" aria-label="MAI standby: robot face, clock, music waves">
+      <canvas id="face" width="1" height="1"></canvas>
+      <div class="clock"><b id="time"></b><span id="date"></span></div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div lang="fa">
+      <h2>وقتی کاری نداری، ساعت اتاق است</h2>
+      <p>صورت ربات روی گوشی می‌ماند، پلک می‌زند و شب‌ها می‌خوابد. وقتی آهنگ پخش می‌شود، موج‌ها با صدای آن بالا و پایین می‌روند.</p>
+      <p>از آیفون هم می‌شود در وای‌فای خانه به آن پیام داد، آهنگ را کنترل کرد و تنظیماتش را عوض کرد.</p>
+    </div>
+    <div lang="en">
+      <h2>When you don’t need it, it’s the room clock</h2>
+      <p>The robot’s face stays on the phone, blinks, and sleeps at night. While music plays, the waves rise and fall with the sound.</p>
+      <p>From an iPhone on the home Wi-Fi you can also write to it, control the music and change its settings.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2 lang="fa">از صدا کردن تا جواب گرفتن</h2>
+    <ol lang="fa">
+      <li><h3>می‌گویی «هی مای» یا «سلام مای»</h3><p>خود گوشی اسمش را می‌شناسد. اولی یعنی انگلیسی، دومی یعنی فارسی.</p><small>روی گوشی</small></li>
+      <li class="net"><h3>حرفت به نوشته تبدیل می‌شود</h3><p>این کار را Whisper انجام می‌دهد.</p><small>آنلاین</small></li>
+      <li class="net"><h3>فکر می‌کند و دست به کار می‌شود</h3><p>مدل Claude می‌فهمد چه می‌خواهی و ابزار درست را انتخاب می‌کند.</p><small>آنلاین</small></li>
+      <li><h3>بلند جواب می‌دهد</h3><p>چند ثانیه هم صبر می‌کند تا اگر حرف دیگری داری، ادامه بدهی.</p><small>روی گوشی</small></li>
+    </ol>
+    <h2 lang="en">From its name to an answer</h2>
+    <ol lang="en">
+      <li><h3>You say “Hey Mai” or “Salam Mai”</h3><p>The phone itself recognises the name. The first means English, the second Persian.</p><small>On the phone</small></li>
+      <li class="net"><h3>Your words become text</h3><p>Whisper does this part.</p><small>Online</small></li>
+      <li class="net"><h3>It thinks and gets to work</h3><p>A Claude model works out what you want and picks the right tool.</p><small>Online</small></li>
+      <li><h3>It answers out loud</h3><p>Then it waits a few seconds, in case you want to go on.</p><small>On the phone</small></li>
+    </ol>
+    <div class="promise" lang="fa">
+      <p>تا اسمش را نگویی، هیچ صدایی به اینترنت نمی‌رود.</p>
+      <p>MAI خرید نمی‌کند و رمز یا شمارهٔ کارت نگه نمی‌دارد.</p>
+    </div>
+    <div class="promise" lang="en">
+      <p>Until you say its name, no sound goes online.</p>
+      <p>MAI doesn’t buy anything, and doesn’t keep passwords or card numbers.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap" lang="fa">
+    <h2>MAI یک پروژهٔ شخصی است</h2>
+    <p>هنوز نسخهٔ دانلودی ندارد و دارم کاملش می‌کنم. اگر سؤال یا ایده‌ای داری، در اینستاگرام برایم بنویس.</p>
+  </div>
+  <div class="wrap" lang="en">
+    <h2>MAI is a personal project</h2>
+    <p>There is no download yet, and I’m still working on it. If you have a question or an idea, write to me on Instagram.</p>
+  </div>
+</footer>
+
+<script src="robot.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let lang = pickLanguage();
+
+  // The robot on its stage
+  const stage = $('stage'), pet = new Pet($('pet'), () => stage.clientHeight - 44);
+  const fit = () => { pet.size = Math.min(stage.clientWidth * 0.6, stage.clientHeight * 0.52); };
+  fit(); addEventListener('resize', fit);
+  if (calm) pet.nextIdea = Infinity; else pet.wave(2200);
+  const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) pet.start(); else cancelAnimationFrame(pet.asked); });
+  seen.observe(stage);
+
+  // Sample conversations
+  const joke = ['Hey Mai, tell me a joke', 'Why did the phone wear glasses? Because it lost its contacts!', 'EXCITED'];
+  const weather = ['سلام مای، هوای امروز چطوره؟', 'تا ظهر ابری است، ۹ درجه. عصر باران می‌آید، چتر یادت نرود.', 'HAPPY'];
+  const samples = {
+    fa: [
+      ['هوای امروز', ...weather],
+      ['یک آهنگ آروم', 'سلام مای، یک آهنگ آروم بذار', 'چشم، یک آهنگ آرام برایت گذاشتم.', 'LOVE'],
+      ['تایمر چای', 'سلام مای، ۱۰ دقیقه دیگه یادم بنداز چای رو بردارم', 'باشه، ده دقیقهٔ دیگر برای چای صدایت می‌زنم.', 'WINK'],
+      ['In English', ...joke],
+    ],
+    en: [
+      ['A joke', ...joke],
+      ['Calm music', 'Hey Mai, play something calm', 'Sure, here is a calm song for you.', 'LOVE'],
+      ['Tea timer', 'Hey Mai, remind me about my tea in 10 minutes', 'Okay, I will call you for your tea in ten minutes.', 'WINK'],
+      ['به فارسی', ...weather],
+    ],
+  };
+  let turn = 0;
+  const press = (i) => [...$('chips').children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+  async function play(i) {
+    const mine = ++turn, [, you, mai, face] = samples[lang][i], now = () => mine === turn;
+    press(i);
+    $('you').textContent = you; $('mai').textContent = '…';
+    pet.setState('LISTENING'); await wait(900); if (!now()) return;
+    pet.setState('THINKING'); await wait(1300); if (!now()) return;
+    $('mai').textContent = mai;
+    pet.setState('SPEAKING'); await wait(900 + mai.length * 45); if (!now()) return;
+    pet.setState('IDLE');
+    if (calm) pet.robot.face.react(face); else pet.react(face);
+  }
+
+  // The standby screen with the visitor's own time
+  $('bars').innerHTML = Array.from({ length: 28 }, (_, i) => `<i style="animation-duration:${(0.5 + (i * 37 % 60) / 100).toFixed(2)}s;animation-delay:-${(i * 53 % 90) / 100}s"></i>`).join('');
+  const tick = () => {
+    const d = new Date(), fa = lang === 'fa';
+    $('time').textContent = d.toLocaleTimeString(fa ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    $('date').textContent = d.toLocaleDateString(fa ? 'fa-IR-u-ca-persian' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+  setInterval(tick, 5000);
+
+  // Everything that depends on the language and is not in the HTML
+  function speak() {
+    lang = pickLanguage();
+    turn++; pet.setState('IDLE');
+    document.title = lang === 'fa' ? 'MAI دستیار صوتی' : 'MAI voice assistant';
+    $('chips').replaceChildren(...samples[lang].map(([name], i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = name; b.onclick = () => play(i);
+      return b;
+    }));
+    press(0);
+    [, $('you').textContent, $('mai').textContent] = samples[lang][0];
+    tick();
+  }
+  speak();
+  addEventListener('hashchange', () => {
+    const asked = location.hash.slice(1);
+    if (asked !== 'fa' && asked !== 'en') return;
+    try { localStorage.setItem('lang', asked); } catch { /* Then only until it is closed. */ }
+    speak();
+  });
+
+  const face = new RobotFace(), board = $('face'), c = board.getContext('2d');
+  face.accent = '#9b66ff';
+  let asked = 0, last = 0;
+  const draw = (t) => {
+    asked = requestAnimationFrame(draw);
+    if (t - last < 40) return;
+    last = t;
+    const s = Math.min(3, devicePixelRatio || 1), w = Math.round(board.clientWidth * s), h = Math.round(board.clientHeight * s);
+    if (board.width !== w || board.height !== h) { board.width = w; board.height = h; }
+    c.clearRect(0, 0, w, h);
+    face.step(t); face.draw(c, w / 2, h * 0.42, w * 0.95);
+  };
+  const near = new IntersectionObserver(([e]) => { cancelAnimationFrame(asked); if (e.isIntersecting) asked = requestAnimationFrame(draw); });
+  near.observe(board);
+}
+</script>
+</body>
+</html>
